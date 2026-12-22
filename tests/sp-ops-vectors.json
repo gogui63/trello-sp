@@ -1,0 +1,127 @@
+{
+  "_comment": "Vecteurs partagés entre trello-plugin-sp/tests/ et trello-burndown-chart/backend/test/fixtures/ : garder les deux copies identiques",
+  "now": "2026-12-22T10:00:00.000Z",
+  "applyOp": [
+    {
+      "name": "set sur carte non estimée",
+      "spData": null,
+      "op": { "id": "OP1", "type": "set", "value": 5, "note": "", "authorName": "Alice", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": {
+        "status": "applied",
+        "spData": {
+          "initial": 5, "current": 5,
+          "history": [
+            { "date": "2026-12-22T10:00:00.000Z", "change": 0, "remaining": 5, "type": "set", "note": "Estimation initiale définie", "author": "Alice", "opId": "OP1", "requestedAt": "2026-12-22T09:00:00.000Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "set sur carte déjà estimée",
+      "spData": { "initial": 3, "current": 3, "history": [] },
+      "op": { "id": "OP2", "type": "set", "value": 5, "authorName": "Alice", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": { "status": "rejected", "code": "already-estimated" }
+    },
+    {
+      "name": "consume borné à 0, change = delta appliqué",
+      "spData": { "initial": 3, "current": 1.5, "history": [] },
+      "op": { "id": "OP3", "type": "consume", "value": 2, "note": "fin", "authorName": "Bob", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": {
+        "status": "applied",
+        "spData": {
+          "initial": 3, "current": 0,
+          "history": [
+            { "date": "2026-12-22T10:00:00.000Z", "change": -1.5, "remaining": 0, "type": "decrement", "note": "fin", "author": "Bob", "opId": "OP3", "requestedAt": "2026-12-22T09:00:00.000Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "consume sans estimation",
+      "spData": null,
+      "op": { "id": "OP4", "type": "consume", "value": 1, "authorName": "Bob", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": { "status": "rejected", "code": "not-estimated" }
+    },
+    {
+      "name": "reestimate à la hausse",
+      "spData": { "initial": 5, "current": 2, "history": [] },
+      "op": { "id": "OP5", "type": "reestimate", "value": 4, "authorName": "Carol", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": {
+        "status": "applied",
+        "spData": {
+          "initial": 5, "current": 4,
+          "history": [
+            { "date": "2026-12-22T10:00:00.000Z", "change": 2, "remaining": 4, "type": "increment", "note": "Réestimation", "author": "Carol", "opId": "OP5", "requestedAt": "2026-12-22T09:00:00.000Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reestimate à la baisse gagne sur la valeur courante",
+      "spData": { "initial": 5, "current": 4, "history": [] },
+      "op": { "id": "OP6", "type": "reestimate", "value": 1.5, "authorName": "Carol", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": {
+        "status": "applied",
+        "spData": {
+          "initial": 5, "current": 1.5,
+          "history": [
+            { "date": "2026-12-22T10:00:00.000Z", "change": -2.5, "remaining": 1.5, "type": "decrement", "note": "Réestimation", "author": "Carol", "opId": "OP6", "requestedAt": "2026-12-22T09:00:00.000Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "update-initial",
+      "spData": { "initial": 5, "current": 4, "history": [] },
+      "op": { "id": "OP7", "type": "update-initial", "value": 8, "authorName": "Dan", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": {
+        "status": "applied",
+        "spData": {
+          "initial": 8, "current": 4,
+          "history": [
+            { "date": "2026-12-22T10:00:00.000Z", "change": 3, "remaining": 4, "type": "update-initial", "note": "Estimation initiale modifiée (5 -> 8)", "author": "Dan", "opId": "OP7", "requestedAt": "2026-12-22T09:00:00.000Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "opId déjà présent : rien n'est réécrit",
+      "spData": { "initial": 3, "current": 1, "history": [ { "date": "2026-12-22T09:30:00.000Z", "change": -2, "remaining": 1, "type": "decrement", "note": "x", "author": "Bob", "opId": "OP8" } ] },
+      "op": { "id": "OP8", "type": "consume", "value": 2, "authorName": "Bob", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": { "status": "applied", "duplicate": true, "spData": { "initial": 3, "current": 1, "history": [ { "date": "2026-12-22T09:30:00.000Z", "change": -2, "remaining": 1, "type": "decrement", "note": "x", "author": "Bob", "opId": "OP8" } ] } }
+    },
+    {
+      "name": "historique ancien sans opId ni history",
+      "spData": { "initial": 2, "current": 2 },
+      "op": { "id": "OP9", "type": "consume", "value": 0.5, "authorName": "Eve", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": {
+        "status": "applied",
+        "spData": {
+          "initial": 2, "current": 1.5,
+          "history": [
+            { "date": "2026-12-22T10:00:00.000Z", "change": -0.5, "remaining": 1.5, "type": "decrement", "note": "Points consommés", "author": "Eve", "opId": "OP9", "requestedAt": "2026-12-22T09:00:00.000Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "valeur hors grille",
+      "spData": null,
+      "op": { "id": "OP10", "type": "set", "value": 4, "authorName": "Eve", "createdAt": "2026-12-22T09:00:00.000Z" },
+      "expect": { "status": "rejected", "code": "invalid-value" }
+    }
+  ],
+  "validateOp": [
+    { "type": "set", "value": 34, "valid": true },
+    { "type": "set", "value": 0.5, "valid": false },
+    { "type": "update-initial", "value": 21, "valid": true },
+    { "type": "consume", "value": 0, "valid": false },
+    { "type": "consume", "value": 0.5, "valid": true },
+    { "type": "consume", "value": 34.5, "valid": false },
+    { "type": "consume", "value": 1.25, "valid": false },
+    { "type": "reestimate", "value": 0, "valid": true },
+    { "type": "reestimate", "value": -1, "valid": false },
+    { "type": "reestimate", "value": "2", "valid": false },
+    { "type": "drop", "value": 1, "valid": false }
+  ]
+}

@@ -316,3 +316,17 @@ select, input, textarea {
 @media (prefers-color-scheme: dark) {
   #reset-points { color: #f87168 !important; }
 }
+
+/* Erreur d'enregistrement dans la popup (ex. limite de 4096 caractères atteinte) */
+.sp-error {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #ffeceb;
+  color: #ae2e24;
+  font-size: 13px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .sp-error { background: #42221f; color: #fd9891; }
+}

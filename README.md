@@ -8,6 +8,7 @@ Ce Power-Up permet de gérer les Story Points sur une carte Trello avec un suivi
 - **Badge de carte** : Affiche les points restants sur le recto de la carte.
 - **Badge détaillé** : Affiche "Reste / Initial" au dos de la carte.
 - **Historique** : Section dédiée au dos de la carte listant toutes les modifications (date, action, note, reste).
+- **Opérations externes** : applique les modifications demandées par un client externe (skill Claude Code, serveur MCP, script) via le backend trello-sp. Voir [Synchronisation avec le backend](#synchronisation-avec-le-backend).
 
 ## Installation et Test
 
@@ -51,6 +52,25 @@ Pour tester ce Power-Up localement :
 - `js/client.js` : Logique principale d'intégration Trello.
 - `popup.html` / `js/popup.js` : Gestion de la saisie des points.
 - `section.html` / `js/section.js` : Affichage de l'historique.
+- `js/sp-ops.js` : Règles de calcul des SP (UI et opérations externes), partagées avec le backend.
+- `js/sync.js` : Application des opérations externes en attente.
+- `js/config.js` : URL du backend.
+
+Tests : `npm test` (Node 20+, aucune dépendance).
+
+## Synchronisation avec le backend
+
+L'API REST de Trello ne permet pas à un client d'écrire les données du Power-Up. Un client externe passe donc par le backend [trello-sp](https://gitlab.com/welyb/management/trello-sp), qui stocke l'opération demandée. Le Power-Up l'applique ensuite avec `t.set` :
+
+1. Tant qu'un board est ouvert, le connecteur appelle `POST /api/v1/sp/plugin/boards/{idBoard}/lease` au plus une fois par minute : au premier `card-badges`, puis par un minuteur et par le badge dynamique des cartes estimées. L'appel s'authentifie avec `t.jwt()`.
+2. Pour chaque opération reçue, le Power-Up lit `spData`, calcule le résultat avec `SpOps.applyOp`, relit `spData` (s'il a changé, il n'écrit pas et l'opération revient au bail suivant), l'écrit avec `t.set`, vérifie l'écriture, puis envoie le résultat (`/api/v1/sp/plugin/ops/{id}/result`).
+3. Chaque entrée d'historique créée ainsi porte `opId` : une opération déjà présente n'est jamais réappliquée.
+
+La synchronisation ne tourne que dans l'iframe connecteur (`index.html`), présente tant que le board est ouvert. `card-back-section` la relance aussi, dans la même iframe. Si le backend est injoignable, ou si le membre n'est pas connecté ou n'a que la lecture, le Power-Up fonctionne comme avant.
+
+L'URL du backend est dans `js/config.js`. Pour un test local, la pointer vers le tunnel du backend local, sans committer ce changement.
+
+Contrat complet : `docs/integration-sp.md` dans le dépôt du backend.
 
 ## Publication et Mise en Production
 
